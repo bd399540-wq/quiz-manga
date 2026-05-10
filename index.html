@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Manga</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #38bdf8;
+      font-size: 40px;
+    }
+
+    .question {
+      font-size: 24px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .answers {
+      display: grid;
+      gap: 15px;
+    }
+
+    button {
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: 0.3s;
+      background: #334155;
+      color: white;
+    }
+
+    button:hover {
+      background: #38bdf8;
+      transform: scale(1.03);
+    }
+
+    .correct {
+      background: #22c55e !important;
+    }
+
+    .wrong {
+      background: #ef4444 !important;
+    }
+
+    .next-btn {
+      margin-top: 25px;
+      width: 100%;
+      display: none;
+      background: #f59e0b;
+    }
+
+    .score-box {
+      text-align: center;
+      display: none;
+    }
+
+    .score-box h2 {
+      font-size: 35px;
+      margin-bottom: 20px;
+    }
+
+    canvas {
+      margin-top: 20px;
+      background: white;
+      border-radius: 15px;
+      padding: 10px;
+    }
+
+    .restart-btn {
+      margin-top: 20px;
+      background: #8b5cf6;
+    }
+
+    @media(max-width:600px){
+      h1 {
+        font-size: 30px;
+      }
+
+      .question {
+        font-size: 20px;
+      }
+
+      button {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🎌 Quiz Manga</h1>
+
+    <div id="quiz-container">
+      <div class="question" id="question">Question ici</div>
+      <div class="answers" id="answers"></div>
+      <button class="next-btn" id="nextBtn">Question suivante</button>
+    </div>
+
+    <div class="score-box" id="scoreBox">
+      <h2 id="scoreText"></h2>
+      <canvas id="resultChart"></canvas>
+      <button class="restart-btn" onclick="restartQuiz()">Rejouer</button>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "Qui est le héros principal de Naruto ?",
+        answers: ["Sasuke", "Naruto", "Kakashi", "Gaara"],
+        correct: "Naruto"
+      },
+      {
+        question: "Dans One Piece, quel est le rêve de Luffy ?",
+        answers: ["Être Hokage", "Devenir Roi Pirate", "Trouver les Dragon Balls", "Être capitaine"],
+        correct: "Devenir Roi Pirate"
+      },
+      {
+        question: "Qui possède le Death Note ?",
+        answers: ["L", "Naruto", "Light Yagami", "Levi"],
+        correct: "Light Yagami"
+      },
+      {
+        question: "Quel manga contient les Titans ?",
+        answers: ["Bleach", "Dragon Ball", "Attack on Titan", "Jujutsu Kaisen"],
+        correct: "Attack on Titan"
+      },
+      {
+        question: "Qui est le rival de Goku ?",
+        answers: ["Vegeta", "Piccolo", "Frieza", "Saitama"],
+        correct: "Vegeta"
+      },
+       {
+        question: "Quel est le nom du démon de Naruto ?",
+        answers: ["Kurama", "Gyuki", "Shukaku", "Madara"],
+        correct: "Kurama"
+      },
+      {
+        question: "Qui est le capitaine des Mugiwara ?",
+        answers: ["Zoro", "Sanji", "Luffy", "Usopp"],
+        correct: "Luffy"
+      },
+      {
+        question: "Quel personnage utilise le Bankai dans Bleach ?",
+        answers: ["Ichigo", "Tanjiro", "Eren", "Gojo"],
+        correct: "Ichigo"
+      },
+      {
+        question: "Dans Demon Slayer, qui est la sœur de Tanjiro ?",
+        answers: ["Hinata", "Nezuko", "Sakura", "Nami"],
+        correct: "Nezuko"
+      },
+      {
+        question: "Qui est le plus fort des Saiyans dans Dragon Ball Z ?",
+        answers: ["Krillin", "Goku", "Yamcha", "Tien"],
+        correct: "Goku"
+      },
+       {
+        question: "Quel est le prénom de L dans Death Note ?",
+        answers: ["Lawliet", "Ryuk", "Near", "Mello"],
+        correct: "Lawliet"
+      },
+      {
+        question: "Qui possède le Sharingan ?",
+        answers: ["Naruto", "Sasuke", "Rock Lee", "Minato"],
+        correct: "Sasuke"
+      },
+      {
+        question: "Quel anime parle d’alchimie ?",
+        answers: ["Blue Lock", "Fullmetal Alchemist", "Tokyo Revengers", "Black Clover"],
+        correct: "Fullmetal Alchemist"
+      },
+      {
+        question: "Qui est le roi des fourmis dans Hunter x Hunter ?",
+        answers: ["Meruem", "Hisoka", "Gon", "Killua"],
+        correct: "Meruem"
+      },
+      {
+        question: "Quel personnage a les cheveux verts dans My Hero Academia ?",
+        answers: ["Bakugo", "Deku", "Todoroki", "All Might"],
+        correct: "Deku"
+      },
+        {
+          question: "Quel est le nom de l’épée de Zoro dans One Piece ?",
+          answers: ["Wado Ichimonji", "Shusui", "Sandai Kitetsu", "Yubashiri"],
+          correct: "Wado Ichimonji"
+        },
+        {
+          question: "Qui est le créateur de Dragon Ball ?",
+          answers: ["Eiichiro Oda", "Masashi Kishimoto", "Akira Toriyama", "Tite Kubo"],
+          correct: "Akira Toriyama"
+        },
+           {
+        question: "Dans Jujutsu Kaisen, qui est le professeur le plus puissant ?",
+        answers: ["Gojo", "Sukuna", "Megumi", "Yuji"],
+        correct: "Gojo"
+      },
+      {
+        question: "Quel anime contient les Dragon Balls ?",
+        answers: ["Naruto", "Dragon Ball", "Bleach", "Fairy Tail"],
+        correct: "Dragon Ball"
+      },
+      {
+        question: "Qui est le frère de Sabo et Ace ?",
+        answers: ["Luffy", "Zoro", "Law", "Shanks"],
+        correct: "Luffy"
+      },
+      {
+        question: "Quel personnage utilise le Gear 5 ?",
+        answers: ["Zoro", "Luffy", "Sanji", "Kaido"],
+        correct: "Luffy"
+      },
+      {
+        question: "Qui est l’auteur de One Piece ?",
+        answers: ["Kishimoto", "Oda", "Toriyama", "Kubo"],
+        correct: "Oda"
+      },
+       {
+        question: "Quel est le nom de l’attaque ultime de Goku ?",
+        answers: ["Kamehameha", "Genkidama", "Final Flash", "Spirit Bomb"],
+        correct: "Kamehameha"
+      },
+       {
+        question: "Dans My Hero Academia, qui est le héros numéro 1 ?",
+        answers: ["All Might", "Endeavor", "Hawks", "Best Jeanist"],
+        correct: "All Might"
+      },
+       {
+        question: "Quel est le nom de l’attaque de Naruto qui invoque des clones ?",
+        answers: ["Rasengan", "Chidori", "Kage Bunshin no Jutsu", "Amaterasu"],
+        correct: "Kage Bunshin no Jutsu"
+      },
+       {
+        question: "Qui est le capitaine de la 13ème division dans Bleach ?",
+        answers: ["Byakuya Kuchiki", "Kenpachi Zaraki", "Shunsui Kyoraku", "Toshiro Hitsugaya"],
+        correct: "Shunsui Kyoraku"
+      },
+       {
+        question: "Quel personnage est surnommé le Titan Assaillant ?",
+        answers: ["Levi", "Eren", "Armin", "Erwin"],
+        correct: "Eren"
+      },
+      {
+        question: "Qui utilise le Rasengan ?",
+        answers: ["Naruto", "Sakura", "Kiba", "Choji"],
+        correct: "Naruto"
+      },
+      {
+        question: "Quel anime contient des exorcistes ?",
+        answers: ["Blue Exorcist", "Haikyuu", "Spy x Family", "Kuroko no Basket"],
+        correct: "Blue Exorcist"
+      },
+      {
+        question: "Qui est le père de Gon ?",
+        answers: ["Ging", "Netero", "Hisoka", "Leorio"],
+        correct: "Ging"
+      },
+      {
+        question: "Dans Tokyo Ghoul, qui devient un ghoul ?",
+        answers: ["Kaneki", "Hide", "Amon", "Touka"],
+        correct: "Kaneki"
+      },
+       {
+        question: "Quel personnage contrôle Sukuna ?",
+        answers: ["Yuji", "Gojo", "Megumi", "Nanami"],
+        correct: "Yuji"
+      },
+      {
+        question: "Qui est le capitaine du Gotei 13 aux cheveux blancs ?",
+        answers: ["Hitsugaya", "Aizen", "Byakuya", "Kenpachi"],
+        correct: "Hitsugaya"
+      },
+      {
+        question: "Quel anime parle de volleyball ?",
+        answers: ["Haikyuu", "Blue Lock", "Slam Dunk", "Kuroko"],
+        correct: "Haikyuu"
+      },
+      {
+        question: "Qui est le rival principal de Deku ?",
+        answers: ["Bakugo", "Todoroki", "Shigaraki", "All For One"],
+        correct: "Bakugo"
+      },
+      {
+        question: "Quel anime contient les Sept Péchés Capitaux ?",
+        answers: ["Fairy Tail", "Nanatsu no Taizai", "Black Clover", "Bleach"],
+        correct: "Nanatsu no Taizai"
+      },
+       {
+        question: "Qui est le chef de la famille Vongola dans Katekyo Hitman Reborn ?",
+        answers: ["Tsuna", "Reborn", "Gokudera", "Squalo"],
+        correct: "Tsuna"
+      },
+       {
+        question: "Quel personnage a les cheveux roses dans Fairy Tail ?",
+        answers: ["Lucy", "Erza", "Natsu", "Wendy"],
+        correct: "Natsu"
+      },
+       {
+        question: "Dans Black Clover, qui est le capitaine de la Black Bulls ?",
+        answers: ["Yami", "Asta", "Noelle", "Finral"],
+        correct: "Yami"
+      },
+       {
+        question: "Quel anime parle de football ?",
+        answers: ["Captain Tsubasa", "Blue Lock", "Haikyuu", "Kuroko no Basket"],
+        correct: "Captain Tsubasa"
+      },
+       {
+        question: "Qui est le plus fort des Titans dans Attack on Titan ?",
+        answers: ["Eren", "Levi", "Reiner", "Zeke"],
+        correct: "Eren"
+      },
+         {
+          question: "Quel personnage a les cheveux bleus dans My Hero Academia ?",
+          answers: ["Deku", "Todoroki", "All Might", "Iida"],
+          correct: "Todoroki"
+        },
+         {
+          question: "Dans Fairy Tail, qui est le dragon de feu ?",
+          answers: ["Natsu", "Gajeel", "Wendy", "Laxus"],
+          correct: "Natsu"
+        },
+         {
+          question: "Quel anime contient les Shinigami ?",
+          answers: ["Bleach", "Death Note", "Naruto", "One Piece"],
+          correct: "Bleach"
+        },
+            {
+            question: "Qui est le plus fort des exorcistes dans Blue Exorcist ?",
+            answers: ["Rin", "Yukio", "Shura", "Mephisto"],
+            correct: "Rin"
+            },
+            {
+            question: "Quel personnage a les cheveux blancs dans Jujutsu Kaisen ?",
+            answers: ["Gojo", "Sukuna", "Megumi", "Yuji"],
+            correct: "Gojo"
+            },
+            {
+        question: "Qui est le maître de Naruto ?",
+        answers: ["Jiraya", "Kakashi", "Iruka", "Orochimaru"],
+        correct: "Jiraya"
+      },
+      {
+        question: "Dans One Punch Man, qui bat tout le monde en un coup ?",
+        answers: ["Genos", "Garou", "Saitama", "King"],
+        correct: "Saitama"
+      },
+      {
+        question: "Quel anime contient des grimoires magiques ?",
+        answers: ["Black Clover", "Naruto", "Bleach", "Chainsaw Man"],
+        correct: "Black Clover"
+      },
+      {
+        question: "Qui est le frère de Itachi ?",
+        answers: ["Madara", "Obito", "Sasuke", "Shisui"],
+        correct: "Sasuke"
+      },
+      {
+        question: "Quel personnage est un cyborg dans One Piece ?",
+        answers: ["Franky", "Brook", "Sanji", "Usopp"],
+        correct: "Franky"
+      },
+      {
+        question: "Dans My Hero Academia, qui est le héros numéro 2 ?",
+        answers: ["Endeavor", "Hawks", "All Might", "Best Jeanist"],
+        correct: "Endeavor"
+      },
+       {
+        question: "Quel anime parle de basket-ball ?",
+        answers: ["Kuroko no Basket", "Haikyuu", "Slam Dunk", "Blue Lock"],
+        correct: "Kuroko no Basket"
+      },
+       {
+        question: "Qui est le plus fort des exorcistes dans Blue Exorcist ?",
+        answers: ["Rin", "Yukio", "Shura", "Mephisto"],
+        correct: "Rin"
+      },
+       {
+        question: "Quel personnage a les cheveux blancs dans Jujutsu Kaisen ?",
+        answers: ["Gojo", "Sukuna", "Megumi", "Yuji"],
+        correct: "Gojo"
+      },
+         {
+          question: "Qui est le maître de Naruto ?",
+          answers: ["Jiraya", "Kakashi", "Iruka", "Orochimaru"],
+          correct: "Jiraya"
+        },
+        {
+          question: "Dans One Punch Man, qui bat tout le monde en un coup ?",
+          answers: ["Genos", "Garou", "Saitama", "King"],
+            correct: "Saitama"
+        }
+    ];
+
+    const questionElement = document.getElementById('question');
+    const answersElement = document.getElementById('answers');
+    const nextBtn = document.getElementById('nextBtn');
+    const scoreBox = document.getElementById('scoreBox');
+    const scoreText = document.getElementById('scoreText');
+    const quizContainer = document.getElementById('quiz-container');
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function loadQuestion() {
+      resetState();
+
+      const currentQuiz = quizData[currentQuestion];
+      questionElement.innerText = currentQuiz.question;
+
+      currentQuiz.answers.forEach(answer => {
+        const btn = document.createElement('button');
+        btn.innerText = answer;
+        btn.addEventListener('click', () => selectAnswer(btn, currentQuiz.correct));
+        answersElement.appendChild(btn);
+      });
+    }
+
+    function resetState() {
+      nextBtn.style.display = 'none';
+      answersElement.innerHTML = '';
+    }
+
+    function selectAnswer(button, correctAnswer) {
+      const buttons = answersElement.querySelectorAll('button');
+
+      buttons.forEach(btn => {
+        btn.disabled = true;
+
+        if(btn.innerText === correctAnswer) {
+          btn.classList.add('correct');
+        }
+      });
+
+      if(button.innerText === correctAnswer) {
+        score++;
+      } else {
+        button.classList.add('wrong');
+      }
+
+      nextBtn.style.display = 'block';
+    }
+
+    nextBtn.addEventListener('click', () => {
+      currentQuestion++;
+
+      if(currentQuestion < quizData.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    function showResults() {
+      quizContainer.style.display = 'none';
+      scoreBox.style.display = 'block';
+
+      scoreText.innerText = `Tu as obtenu ${score}/${quizData.length}`;
+
+      const ctx = document.getElementById('resultChart');
+
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Bonnes réponses', 'Mauvaises réponses'],
+          datasets: [{
+            data: [score, quizData.length - score],
+            backgroundColor: ['#22c55e', '#ef4444'],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              labels: {
+                color: 'black'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      scoreBox.style.display = 'none';
+      quizContainer.style.display = 'block';
+      loadQuestion();
+    }
+
+    loadQuestion();
+  </script>
+
+</body>
+</html>
